@@ -40,7 +40,7 @@ Colección `tasks`: id (lo genera Firestore), titulo, descripcion, completada, u
 
 ## Agentes (ia/agents, enlazados desde .claude/agents)
 Cada agente solo escribe en su carpeta; un hook (ia/tools/guard-scope.mjs) bloquea Edit/Write fuera de ella.
-- Neo → sources/backend, sources/gateway, oas/
+- Neo → sources/backend, sources/gateway, oas/, _bmad-output/ (historias BMad)
 - Trinity → sources/frontend, specs/ (Spec Kit), .specify/memory/
 - Tank → sources/database, scripts-db/
 - Si un agente necesita algo de otra carpeta, no lo hace: termina con un bloque `## SOLICITUD → <Agente>`. La sesión principal delega esa solicitud al agente dueño y le devuelve la respuesta (los subagentes no pueden llamarse entre sí).
