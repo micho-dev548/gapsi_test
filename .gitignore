@@ -1,0 +1,24 @@
+# Secretos y configuración local (.env.example sí se sube)
+.env*
+!.env.example
+.claude/settings.local.json
+
+# Dependencias y builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Grafo local de graphify
+graphify-out/
+
+# Playwright
+test-results/
+playwright-report/
+
+# SO / editor
+.DS_Store
+.vscode/
+
+# Logs de emuladores de Firebase
+*-debug.log
