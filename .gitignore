@@ -2,6 +2,7 @@
 .env*
 !.env.example
 .claude/settings.local.json
+CLAUDE.local.md
 
 # Dependencias y builds
 node_modules/
