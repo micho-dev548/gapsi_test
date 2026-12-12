@@ -37,10 +37,12 @@ id (generado por el sistema), titulo, descripcion, fechaCreacion (dd-mmm-yy), ho
 - Comentarios breves y claros en el código.
 - Tests: table-driven en Go.
 
-## Agentes
-- Tank → Firestore y scripts-db
-- Neo → tasks-service (Go) y gateway (Node)
-- Trinity → frontend (React)
+## Agentes (ia/agents, enlazados desde .claude/agents)
+Cada agente solo escribe en su carpeta; un hook (ia/tools/guard-scope.mjs) bloquea Edit/Write fuera de ella.
+- Neo → sources/backend, sources/gateway, oas/
+- Trinity → sources/frontend
+- Tank → sources/database, scripts-db/
+- Si un agente necesita algo de otra carpeta, no lo hace: termina con un bloque `## SOLICITUD → <Agente>`. La sesión principal delega esa solicitud al agente dueño y le devuelve la respuesta (los subagentes no pueden llamarse entre sí).
 
 ## graphify
 
