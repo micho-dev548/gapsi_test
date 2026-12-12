@@ -22,15 +22,16 @@ frontend (React 18+ + Vite, Tailwind, Font Awesome) → gateway (Node 26, Expres
 - ia/                   → agentes, prompts, skills, MCP usados
 
 ## Modelo de tarea
-id (generado por el sistema), titulo, descripcion, fechaCreacion (dd-mmm-yy), horaCreacion (hh:mm), completada, userId
-- creadoEn (timestamp) es el campo real para ordenar y paginar; fechaCreacion y horaCreacion son de presentación (un string dd-mmm-yy no ordena bien).
+Colección `tasks`: id (lo genera Firestore), titulo, descripcion, completada, userId, creadoEn (timestamp)
+- creadoEn es la única fuente de fecha y hora: ordena y pagina, y la API lo entrega en ISO 8601.
+- El front lo muestra como fecha dd-mmm-yy y hora hh:mm (utils/formatDate y formatTime).
 
 ## Reglas
 - Paginación con cursor (Firestore startAfter) + limit. Nunca offset.
 - Scroll infinito en el front con IntersectionObserver.
 - Tareas completadas se muestran tachadas (line-through).
 - Patrones (marcar con `// PATTERN: <Nombre> — <motivo>`):
-  - Front: Provider (AuthContext), Custom Hook (useInfiniteTasks). Estructura: Atomic Design.
+  - Front: Provider (AuthContext), Custom Hook (useInfiniteTasks), Facade (services/taskService). Estructura: Atomic Design.
   - Gateway: Middleware (Chain of Responsibility), Proxy.
   - Go: Repository, Factory.
 - Configuración en archivos .env separados; nunca hardcodear secretos ni el Client ID.
