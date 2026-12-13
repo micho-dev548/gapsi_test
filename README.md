@@ -14,7 +14,7 @@ Frontend (5173) ──ID token──▶ Gateway (8080, público) ──X-User-*�
 | `sources/gateway` | Node 26 + Express 5: valida el ID token de Google, CORS y proxy (Middleware, Proxy) |
 | `sources/backend` | Go 1.27.1 + Gin, arquitectura hexagonal (Repository, Factory) |
 | `sources/database` | Emulador, reglas e índices de Firestore |
-| `oas/` | Contrato `openapi.yaml` y colección Postman (`oas/postman/`) |
+| `oas/` | Contrato `openapi.yaml`, colección Postman (`oas/postman/`) y proyecto SoapUI (`oas/soapui/`) |
 | `scripts-db/` | Esquema (`schema.md`) y datos de prueba (`seed.js`) |
 | `ia/` | Agentes (Neo, Trinity, Tank) y skills usados para construir el proyecto |
 | `_bmad-output/`, `specs/` | Planificación BMad (PRD, arquitectura, historias) y specs SDD del frontend |
@@ -116,6 +116,8 @@ cd sources/frontend && npm run lint && npm run build && npm test
 ```
 
 Colección Postman: `oas/postman/task-manager.postman_collection.json`. Usa las variables `baseUrl` e `idToken` y recorre login, CRUD, paginación y errores (401, 404, 410).
+
+Proyecto SoapUI: `oas/soapui/task-manager-soapui-project.xml`. Tiene un TestSuite con health, los 401 sin token y el flujo con token: crear, listar, completar, borrar y el 410 al repetir. El token se pone en la propiedad `token`; ver [oas/soapui/README.md](oas/soapui/README.md).
 
 ## Despliegue (Cloud Run)
 

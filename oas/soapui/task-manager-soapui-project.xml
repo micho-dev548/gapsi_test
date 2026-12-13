@@ -1,0 +1,607 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Proyecto SoapUI (REST) del Task Manager, generado a partir de oas/openapi.yaml.
+  - Endpoint por defecto: gateway en Cloud Run (propiedad de proyecto "endpoint").
+  - Propiedad de proyecto "token" vacía: pega ahí un ID token de Google para el flujo con token.
+  - Sin secretos ni tokens reales en este archivo.
+-->
+<con:soapui-project id="tm-project" activeEnvironment="Default" name="Task Manager API (Examen Gapsi)" resourceRoot="" soapui-version="5.7.0" abortOnError="false" runType="SEQUENTIAL" xmlns:con="http://eviware.com/soapui/config">
+  <con:description>API pública del Task Manager (gateway Node/Express → servicio Go). Contrato: oas/openapi.yaml.</con:description>
+  <con:settings/>
+  <con:interface xsi:type="con:RestService" id="tm-service" wadlVersion="http://wadl.dev.java.net/2009/02" name="Task Manager Gateway" type="rest" basePath="" definitionUrl="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <con:description>Gateway público. Valida el ID token de Google en Authorization: Bearer y reenvía al servicio Go.</con:description>
+    <con:settings/>
+    <con:definitionCache type="TEXT" rootPart=""/>
+    <con:endpoints>
+      <con:endpoint>https://gateway-641936169686.northamerica-south1.run.app</con:endpoint>
+      <con:endpoint>http://localhost:8080</con:endpoint>
+    </con:endpoints>
+
+    <!-- GET /health -->
+    <con:resource name="health" path="/health" id="res-health">
+      <con:settings/>
+      <con:parameters/>
+      <con:method name="health" id="m-health" method="GET">
+        <con:description>Estado del gateway (sin autenticación)</con:description>
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>200</con:status>
+          <con:params/>
+        </con:representation>
+        <con:request name="health" id="r-health" mediaType="application/json">
+          <con:settings/>
+          <con:endpoint>${#Project#endpoint}</con:endpoint>
+          <con:request/>
+          <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+    <!-- POST /login -->
+    <con:resource name="login" path="/login" id="res-login">
+      <con:settings/>
+      <con:parameters/>
+      <con:method name="login" id="m-login" method="POST">
+        <con:description>Ingresa con Google; registra al usuario si hace falta y actualiza ultimoAcceso (200)</con:description>
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>200</con:status>
+          <con:params/>
+        </con:representation>
+        <con:representation type="FAULT">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>401</con:status>
+          <con:params/>
+        </con:representation>
+        <con:request name="login" id="r-login" mediaType="application/json" postQueryString="false">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+          </con:settings>
+          <con:endpoint>${#Project#endpoint}</con:endpoint>
+          <con:request/>
+          <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+    <!-- POST /register -->
+    <con:resource name="register" path="/register" id="res-register">
+      <con:settings/>
+      <con:parameters/>
+      <con:method name="register" id="m-register" method="POST">
+        <con:description>Registra al usuario del token (201) o 409 si ya existe</con:description>
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>201</con:status>
+          <con:params/>
+        </con:representation>
+        <con:representation type="FAULT">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>401 409</con:status>
+          <con:params/>
+        </con:representation>
+        <con:request name="register" id="r-register" mediaType="application/json" postQueryString="false">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+          </con:settings>
+          <con:endpoint>${#Project#endpoint}</con:endpoint>
+          <con:request/>
+          <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+    <!-- GET /tasks y POST /tasks -->
+    <con:resource name="tasks" path="/tasks" id="res-tasks">
+      <con:settings/>
+      <con:parameters>
+        <con:parameter>
+          <con:name>limit</con:name>
+          <con:value>20</con:value>
+          <con:style>QUERY</con:style>
+          <con:default>20</con:default>
+          <con:description>Tamaño de página (1–50)</con:description>
+        </con:parameter>
+        <con:parameter required="false">
+          <con:name>cursor</con:name>
+          <con:value/>
+          <con:style>QUERY</con:style>
+          <con:default/>
+          <con:description>Cursor opaco devuelto en nextCursor</con:description>
+        </con:parameter>
+      </con:parameters>
+      <con:method name="listTasks" id="m-listTasks" method="GET">
+        <con:description>Lista paginada (cursor) de las tareas del usuario: { items, nextCursor }</con:description>
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>200</con:status>
+          <con:params/>
+        </con:representation>
+        <con:representation type="FAULT">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>400 401 502</con:status>
+          <con:params/>
+        </con:representation>
+        <con:request name="listTasks" id="r-listTasks" mediaType="application/json">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+          </con:settings>
+          <con:endpoint>${#Project#endpoint}</con:endpoint>
+          <con:request/>
+          <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters>
+            <entry key="limit" value="20" xmlns="http://eviware.com/soapui/config"/>
+          </con:parameters>
+        </con:request>
+      </con:method>
+      <con:method name="createTask" id="m-createTask" method="POST">
+        <con:description>Crea una tarea (201). El id lo genera el sistema.</con:description>
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="REQUEST">
+          <con:mediaType>application/json</con:mediaType>
+          <con:params/>
+        </con:representation>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>201</con:status>
+          <con:params/>
+        </con:representation>
+        <con:representation type="FAULT">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>400 401 502</con:status>
+          <con:params/>
+        </con:representation>
+        <con:request name="createTask" id="r-createTask" mediaType="application/json" postQueryString="false">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+          </con:settings>
+          <con:endpoint>${#Project#endpoint}</con:endpoint>
+          <con:request>{"titulo": "Comprar pan", "descripcion": "Integral, en la panadería de la esquina"}</con:request>
+          <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+
+    <!-- PATCH /tasks/{id} y DELETE /tasks/{id} -->
+    <con:resource name="task" path="/tasks/{id}" id="res-task">
+      <con:settings/>
+      <con:parameters>
+        <con:parameter required="true">
+          <con:name>id</con:name>
+          <con:value/>
+          <con:style>TEMPLATE</con:style>
+          <con:default/>
+          <con:description>Id de la tarea (generado por Firestore)</con:description>
+        </con:parameter>
+      </con:parameters>
+      <con:method name="toggleTask" id="m-toggleTask" method="PATCH">
+        <con:description>Fija completada (true|false) y devuelve la tarea (200). 404/403/410 según AD-7.</con:description>
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="REQUEST">
+          <con:mediaType>application/json</con:mediaType>
+          <con:params/>
+        </con:representation>
+        <con:representation type="RESPONSE">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>200</con:status>
+          <con:params/>
+        </con:representation>
+        <con:representation type="FAULT">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>400 401 403 404 410 502</con:status>
+          <con:params/>
+        </con:representation>
+        <con:request name="toggleTask" id="r-toggleTask" mediaType="application/json" postQueryString="false">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+          </con:settings>
+          <con:endpoint>${#Project#endpoint}</con:endpoint>
+          <con:request>{"completada": true}</con:request>
+          <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+      <con:method name="deleteTask" id="m-deleteTask" method="DELETE">
+        <con:description>Borrado lógico (eliminada = true), 204 sin cuerpo. 404/403/410 según AD-7.</con:description>
+        <con:settings/>
+        <con:parameters/>
+        <con:representation type="RESPONSE">
+          <con:mediaType xsi:nil="true"/>
+          <con:status>204</con:status>
+          <con:params/>
+        </con:representation>
+        <con:representation type="FAULT">
+          <con:mediaType>application/json</con:mediaType>
+          <con:status>401 403 404 410 502</con:status>
+          <con:params/>
+        </con:representation>
+        <con:request name="deleteTask" id="r-deleteTask" mediaType="application/json">
+          <con:settings>
+            <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+          </con:settings>
+          <con:endpoint>${#Project#endpoint}</con:endpoint>
+          <con:request/>
+          <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+          <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+          <con:jmsPropertyConfig/>
+          <con:parameters/>
+        </con:request>
+      </con:method>
+    </con:resource>
+  </con:interface>
+
+  <con:testSuite id="ts-task-manager" name="Task Manager TestSuite">
+    <con:description>Health 200, sin token 401 y flujo con token: crear, listar, completar y borrar.</con:description>
+    <con:settings/>
+    <con:runType>SEQUENTIAL</con:runType>
+
+    <!-- 1. Health: no requiere token -->
+    <con:testCase id="tc-health" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Health" searchProperties="true">
+      <con:description>GET /health → 200 { status: ok }</con:description>
+      <con:settings/>
+      <con:testStep type="restrequest" name="GET /health" id="st-health">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/health" methodName="health" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="GET /health" id="rr-health" mediaType="application/json">
+            <con:settings/>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request/>
+            <con:assertion type="Valid HTTP Status Codes" id="as-health-200" name="HTTP 200">
+              <con:configuration><codes>200</codes></con:configuration>
+            </con:assertion>
+            <con:assertion type="JsonPath Match" id="as-health-ok" name="status = ok">
+              <con:configuration>
+                <path>$.status</path>
+                <content>ok</content>
+                <allowWildcards>false</allowWildcards>
+                <ignoreNamspaceDifferences>false</ignoreNamspaceDifferences>
+                <ignoreComments>false</ignoreComments>
+              </con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:properties/>
+    </con:testCase>
+
+    <!-- 2. Sin token (o token inválido): el gateway responde 401 sin llamar al servicio Go -->
+    <con:testCase id="tc-sin-token" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Sin token 401" searchProperties="true">
+      <con:description>Sin Authorization, o con un token inválido → 401 UNAUTHORIZED</con:description>
+      <con:settings/>
+      <con:testStep type="restrequest" name="GET /tasks sin token" id="st-list-sin-token">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/tasks" methodName="listTasks" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="GET /tasks sin token" id="rr-list-sin-token" mediaType="application/json">
+            <con:settings/>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request/>
+            <con:assertion type="Valid HTTP Status Codes" id="as-list-401" name="HTTP 401">
+              <con:configuration><codes>401</codes></con:configuration>
+            </con:assertion>
+            <con:assertion type="JsonPath Match" id="as-list-401-code" name="code = UNAUTHORIZED">
+              <con:configuration>
+                <path>$.error.code</path>
+                <content>UNAUTHORIZED</content>
+                <allowWildcards>false</allowWildcards>
+                <ignoreNamspaceDifferences>false</ignoreNamspaceDifferences>
+                <ignoreComments>false</ignoreComments>
+              </con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep type="restrequest" name="POST /tasks sin token" id="st-create-sin-token">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/tasks" methodName="createTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="POST /tasks sin token" id="rr-create-sin-token" mediaType="application/json" postQueryString="false">
+            <con:settings/>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request>{"titulo": "No debe crearse"}</con:request>
+            <con:assertion type="Valid HTTP Status Codes" id="as-create-401" name="HTTP 401">
+              <con:configuration><codes>401</codes></con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep type="restrequest" name="POST /login token invalido" id="st-login-invalido">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/login" methodName="login" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="POST /login token invalido" id="rr-login-invalido" mediaType="application/json" postQueryString="false">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer token-invalido"/>
+&lt;/xml-fragment></con:setting>
+            </con:settings>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request/>
+            <con:assertion type="Valid HTTP Status Codes" id="as-login-401" name="HTTP 401">
+              <con:configuration><codes>401</codes></con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:properties/>
+    </con:testCase>
+
+    <!-- 3. Flujo con token: requiere la propiedad de proyecto "token" con un ID token de Google vigente -->
+    <con:testCase id="tc-flujo" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Flujo con token" searchProperties="true">
+      <con:description>login → register → crear → (transfer id) → listar → completar → borrar → completar borrada (410)</con:description>
+      <con:settings/>
+      <con:testStep type="restrequest" name="POST /login" id="st-login">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/login" methodName="login" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="POST /login" id="rr-login" mediaType="application/json" postQueryString="false">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+            </con:settings>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request/>
+            <con:assertion type="Valid HTTP Status Codes" id="as-login-200" name="HTTP 200">
+              <con:configuration><codes>200</codes></con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep type="restrequest" name="POST /register" id="st-register">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/register" methodName="register" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="POST /register" id="rr-register" mediaType="application/json" postQueryString="false">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+            </con:settings>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request/>
+            <!-- Tras /login el usuario ya existe, así que lo esperado es 409; 201 si se corre solo -->
+            <con:assertion type="Valid HTTP Status Codes" id="as-register" name="HTTP 201 o 409">
+              <con:configuration><codes>201,409</codes></con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep type="restrequest" name="POST /tasks crear" id="st-create">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/tasks" methodName="createTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="POST /tasks crear" id="rr-create" mediaType="application/json" postQueryString="false">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+            </con:settings>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request>{"titulo": "Tarea desde SoapUI", "descripcion": "Creada por el TestSuite de SoapUI"}</con:request>
+            <con:assertion type="Valid HTTP Status Codes" id="as-create-201" name="HTTP 201">
+              <con:configuration><codes>201</codes></con:configuration>
+            </con:assertion>
+            <con:assertion type="JsonPath Match" id="as-create-completada" name="completada = false">
+              <con:configuration>
+                <path>$.completada</path>
+                <content>false</content>
+                <allowWildcards>false</allowWildcards>
+                <ignoreNamspaceDifferences>false</ignoreNamspaceDifferences>
+                <ignoreComments>false</ignoreComments>
+              </con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters/>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <!-- Property transfer: $.id de la respuesta de crear → propiedad taskId del TestCase -->
+      <con:testStep type="transfer" name="Transferir id" id="st-transfer">
+        <con:settings/>
+        <con:config xsi:type="con:PropertyTransfersStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:transfers setNullOnMissingSource="true" transferTextContent="true" failOnError="true" ignoreEmpty="false" transferToAll="false" entitize="false" transferChildNodes="false">
+            <con:name>taskId</con:name>
+            <con:sourceType>Response</con:sourceType>
+            <con:sourceStep>POST /tasks crear</con:sourceStep>
+            <con:sourcePath>$.id</con:sourcePath>
+            <con:targetType>taskId</con:targetType>
+            <con:targetStep>#TestCase#</con:targetStep>
+            <con:upgraded>true</con:upgraded>
+            <con:sourcePathLanguage>JSONPATH</con:sourcePathLanguage>
+            <con:targetPathLanguage>XPATH</con:targetPathLanguage>
+          </con:transfers>
+        </con:config>
+      </con:testStep>
+      <con:testStep type="restrequest" name="GET /tasks listar" id="st-list">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/tasks" methodName="listTasks" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="GET /tasks listar" id="rr-list" mediaType="application/json">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+            </con:settings>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request/>
+            <con:assertion type="Valid HTTP Status Codes" id="as-list-200" name="HTTP 200">
+              <con:configuration><codes>200</codes></con:configuration>
+            </con:assertion>
+            <!-- La lista va por creadoEn descendente: la tarea recién creada sale en la primera página -->
+            <con:assertion type="Simple Contains" id="as-list-contains" name="Contiene la tarea creada">
+              <con:configuration>
+                <token>${#TestCase#taskId}</token>
+                <ignoreCase>false</ignoreCase>
+                <useRegEx>false</useRegEx>
+              </con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters>
+              <entry key="limit" value="20" xmlns="http://eviware.com/soapui/config"/>
+            </con:parameters>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep type="restrequest" name="PATCH /tasks/{id} completar" id="st-toggle">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/tasks/{id}" methodName="toggleTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="PATCH /tasks/{id} completar" id="rr-toggle" mediaType="application/json" postQueryString="false">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+            </con:settings>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request>{"completada": true}</con:request>
+            <con:assertion type="Valid HTTP Status Codes" id="as-toggle-200" name="HTTP 200">
+              <con:configuration><codes>200</codes></con:configuration>
+            </con:assertion>
+            <con:assertion type="JsonPath Match" id="as-toggle-true" name="completada = true">
+              <con:configuration>
+                <path>$.completada</path>
+                <content>true</content>
+                <allowWildcards>false</allowWildcards>
+                <ignoreNamspaceDifferences>false</ignoreNamspaceDifferences>
+                <ignoreComments>false</ignoreComments>
+              </con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters>
+              <entry key="id" value="${#TestCase#taskId}" xmlns="http://eviware.com/soapui/config"/>
+            </con:parameters>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep type="restrequest" name="DELETE /tasks/{id} borrar" id="st-delete">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/tasks/{id}" methodName="deleteTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="DELETE /tasks/{id} borrar" id="rr-delete" mediaType="application/json">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+            </con:settings>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request/>
+            <con:assertion type="Valid HTTP Status Codes" id="as-delete-204" name="HTTP 204">
+              <con:configuration><codes>204</codes></con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters>
+              <entry key="id" value="${#TestCase#taskId}" xmlns="http://eviware.com/soapui/config"/>
+            </con:parameters>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:testStep type="restrequest" name="PATCH /tasks/{id} borrada 410" id="st-toggle-borrada">
+        <con:settings/>
+        <con:config service="Task Manager Gateway" resourcePath="/tasks/{id}" methodName="toggleTask" xsi:type="con:RestRequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+          <con:restRequest name="PATCH /tasks/{id} borrada 410" id="rr-toggle-borrada" mediaType="application/json" postQueryString="false">
+            <con:settings>
+              <con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment xmlns:con="http://eviware.com/soapui/config">
+  &lt;con:entry key="Authorization" value="Bearer ${#Project#token}"/>
+&lt;/xml-fragment></con:setting>
+            </con:settings>
+            <con:endpoint>${#Project#endpoint}</con:endpoint>
+            <con:request>{"completada": false}</con:request>
+            <con:assertion type="Valid HTTP Status Codes" id="as-toggle-410" name="HTTP 410">
+              <con:configuration><codes>410</codes></con:configuration>
+            </con:assertion>
+            <con:credentials><con:authType>No Authorization</con:authType></con:credentials>
+            <con:jmsConfig JMSDeliveryMode="PERSISTENT"/>
+            <con:jmsPropertyConfig/>
+            <con:parameters>
+              <entry key="id" value="${#TestCase#taskId}" xmlns="http://eviware.com/soapui/config"/>
+            </con:parameters>
+          </con:restRequest>
+        </con:config>
+      </con:testStep>
+      <con:properties>
+        <con:property>
+          <con:name>taskId</con:name>
+          <con:value/>
+        </con:property>
+      </con:properties>
+    </con:testCase>
+    <con:properties/>
+  </con:testSuite>
+
+  <con:properties>
+    <con:property>
+      <con:name>endpoint</con:name>
+      <con:value>https://gateway-641936169686.northamerica-south1.run.app</con:value>
+    </con:property>
+    <con:property>
+      <con:name>token</con:name>
+      <con:value/>
+    </con:property>
+  </con:properties>
+  <con:wssContainer/>
+  <con:oAuth2ProfileContainer/>
+  <con:oAuth1ProfileContainer/>
+  <con:sensitiveInformation/>
+</con:soapui-project>
