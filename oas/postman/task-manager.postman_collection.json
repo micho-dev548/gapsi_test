@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Task Manager (Examen Gapsi)",
-    "description": "Recorre UJ-1 (ingreso y listado paginado), UJ-2 (ciclo de vida de una tarea) y los errores de UJ-3 contra el gateway.\n\nVariables:\n- `baseUrl`: gateway (Cloud Run o `http://localhost:8080`).\n- `idToken`: ID token de Google del usuario (el `credential` de Google Identity Services). Caduca en ~1 h.\n\nCorrer en orden (Runner o `newman run oas/postman/task-manager.postman_collection.json --env-var idToken=...`).\nContrato: `oas/openapi.yaml`.",
+    "description": "Recorre UJ-1 (ingreso y listado paginado), UJ-2 (ciclo de vida de una tarea) y los errores de UJ-3 contra el gateway.\n\nVariables:\n- `baseUrl`: gateway (Cloud Run o `http://localhost:8080`).\n- `idToken`: ID token de Google del usuario (el `credential` de Google Identity Services). Caduca en ~1 h.\n\nCorrer en orden (Runner o `newman run oas/postman/task-manager.postman_collection.json --env-var idToken=...`).\nContrato: `oas/openapi.yaml`; GraphQL en `POST /graphql` con el schema `oas/schema.graphql`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -41,6 +41,10 @@
     },
     {
       "key": "nextCursor",
+      "value": ""
+    },
+    {
+      "key": "gqlTaskId",
       "value": ""
     }
   ],
@@ -744,6 +748,149 @@
                 "exec": [
                   "pm.test('status 400', () => pm.response.to.have.status(400));",
                   "pm.test('error.code = VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GQL · GraphQL",
+      "description": "Mismo contrato vía POST /graphql (schema en oas/schema.graphql). Los errores de Go llegan en errors[].extensions { code, status }.",
+      "item": [
+        {
+          "name": "GraphQL: mutation createTask",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateTask($titulo: String!, $descripcion: String) {\n  createTask(titulo: $titulo, descripcion: $descripcion) {\n    id\n    titulo\n    descripcion\n    completada\n    creadoEn\n  }\n}",
+                "variables": "{\n  \"titulo\": \"Tarea desde GraphQL\",\n  \"descripcion\": \"Creada con la mutation createTask\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('sin errors', () => pm.expect(body.errors).to.be.undefined);",
+                  "const t = body.data.createTask;",
+                  "pm.test('tarea creada sin completar', () => {",
+                  "  pm.expect(t.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(t.titulo).to.eql('Tarea desde GraphQL');",
+                  "  pm.expect(t.completada).to.eql(false);",
+                  "  pm.expect(new Date(t.creadoEn).toISOString()).to.eql(t.creadoEn);",
+                  "});",
+                  "pm.collectionVariables.set('gqlTaskId', t.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GraphQL: query tasks",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Tasks($limit: Int, $cursor: String) {\n  tasks(limit: $limit, cursor: $cursor) {\n    items {\n      id\n      titulo\n      completada\n      creadoEn\n    }\n    nextCursor\n  }\n}",
+                "variables": "{\n  \"limit\": 5\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('sin errors', () => pm.expect(body.errors).to.be.undefined);",
+                  "const page = body.data.tasks;",
+                  "pm.test('forma de TaskPage', () => {",
+                  "  pm.expect(page.items).to.be.an('array').with.lengthOf.at.most(5);",
+                  "  pm.expect(page).to.have.property('nextCursor');",
+                  "});",
+                  "pm.test('la tarea creada por GraphQL sale primero', () => pm.expect(page.items[0].id).to.eql(pm.collectionVariables.get('gqlTaskId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GraphQL: mutation deleteTask",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DeleteTask($id: ID!) {\n  deleteTask(id: $id)\n}",
+                "variables": "{\n  \"id\": \"{{gqlTaskId}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('deleteTask = true', () => pm.expect(body.data.deleteTask).to.eql(true));"
                 ]
               }
             }

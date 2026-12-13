@@ -16,6 +16,9 @@ info:
     - `creadoEn` va en ISO 8601 UTC con milisegundos; el front lo muestra como `dd-mmm-yy` y `hh:mm`.
 
     `/login` y `/register` se documentan en la historia de acceso (E01).
+
+    GraphQL: el gateway expone `POST /graphql` (misma autenticación) con el schema `oas/schema.graphql`;
+    los errores de Go llegan en `errors[].extensions` como `{ code, status }` (AD-3).
 servers:
   - url: https://gateway-641936169686.northamerica-south1.run.app
     description: Gateway en Cloud Run (público; el servicio Go es privado y responde 403 directo)

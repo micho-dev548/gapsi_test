@@ -61,3 +61,50 @@ export function createTasksServiceClient({ target, serviceTokenProvider = null, 
     return proxy(req, res, next)
   }
 }
+
+// Error del servicio Go (o de llegar a él) con el código y status de AD-3.
+export class TasksServiceError extends Error {
+  constructor(status, code, message) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+// PATTERN: Proxy — variante programática del mismo sustituto para quien no reenvía un request
+// tal cual (los resolvers GraphQL): misma URL, mismo token de servicio (AD-5) e identidad en X-User-*.
+// Devuelve el JSON de Go o lanza TasksServiceError con el error de AD-3.
+export function createTasksServiceApi({ target, serviceTokenProvider = null, logger = console, fetchImpl = fetch }) {
+  return {
+    async request(method, path, { headers = {}, body } = {}) {
+      const outgoing = { ...headers }
+      try {
+        if (serviceTokenProvider) outgoing.authorization = await serviceTokenProvider.getAuthorization()
+      } catch (err) {
+        logger.error(`gateway: no se obtuvo el token de servicio: ${err.message}`)
+        throw new TasksServiceError(502, 'BAD_GATEWAY', UNAVAILABLE)
+      }
+      if (body !== undefined) outgoing['content-type'] = 'application/json'
+
+      let res
+      try {
+        res = await fetchImpl(new URL(path, target), {
+          method,
+          headers: outgoing,
+          body: body === undefined ? undefined : JSON.stringify(body),
+        })
+      } catch (err) {
+        logger.error(`gateway: no se pudo llamar al servicio Go (${method} ${path}): ${err.message}`)
+        throw new TasksServiceError(502, 'BAD_GATEWAY', UNAVAILABLE)
+      }
+
+      if (res.status === 204) return null
+      const data = await res.json().catch(() => null)
+      if (res.ok) return data
+      const error = data?.error
+      if (error?.code && error?.message) throw new TasksServiceError(res.status, error.code, error.message)
+      logger.error(`gateway: respuesta inesperada del servicio Go (${method} ${path}): ${res.status}`)
+      throw new TasksServiceError(500, 'INTERNAL_ERROR', 'Error interno del servidor')
+    },
+  }
+}

@@ -5,7 +5,8 @@ import { errorHandler } from './middlewares/errorHandler.js'
 import { sendError } from './middlewares/httpError.js'
 import { stripUserHeaders } from './middlewares/stripUserHeaders.js'
 import { createGoogleVerifier } from './middlewares/verifyGoogleToken.js'
-import { createServiceTokenProvider, createTasksServiceClient } from './proxy/tasksServiceClient.js'
+import { createServiceTokenProvider, createTasksServiceApi, createTasksServiceClient } from './proxy/tasksServiceClient.js'
+import { graphqlRoutes } from './routes/graphql.js'
 import { protectedRoutes } from './routes/tasks.js'
 
 // Crea la app sin escuchar puerto. El verificador de tokens y el proveedor del token de servicio
@@ -16,6 +17,8 @@ export function createApp({ config = loadConfig(), verifier, serviceTokenProvide
     serviceTokenProvider = config.serviceAuth ? createServiceTokenProvider(config.tasksServiceUrl) : null
   }
   const tasksServiceClient = createTasksServiceClient({ target: config.tasksServiceUrl, serviceTokenProvider, logger })
+  // Mismo destino y token de servicio, para los resolvers GraphQL.
+  const tasksServiceApi = createTasksServiceApi({ target: config.tasksServiceUrl, serviceTokenProvider, logger })
 
   const app = express()
   app.disable('x-powered-by')
@@ -30,6 +33,8 @@ export function createApp({ config = loadConfig(), verifier, serviceTokenProvide
   app.get('/health', (_req, res) => res.json({ status: 'ok' }))
 
   app.use(protectedRoutes({ verifier, tasksServiceClient, logger }))
+  // POST /graphql: misma cadena (cors → stripUserHeaders → verifyGoogleToken) y resolvers sobre Go.
+  app.use(graphqlRoutes({ verifier, tasksServiceApi, logger }))
 
   app.use((_req, res) => sendError(res, 404, 'NOT_FOUND', 'Ruta no encontrada'))
   app.use(errorHandler(logger))

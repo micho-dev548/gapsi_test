@@ -1,0 +1,47 @@
+# Schema GraphQL del Task Manager (POST /graphql en el gateway).
+# Misma autenticación que REST: Authorization: Bearer <ID token de Google>.
+# Los errores del servicio Go llegan en errors[].extensions con { code, status } (AD-3).
+
+"Tarea del usuario autenticado."
+type Task {
+  "Generado por Firestore."
+  id: ID!
+  titulo: String!
+  descripcion: String!
+  completada: Boolean!
+  "ISO 8601 en UTC con milisegundos."
+  creadoEn: String!
+}
+
+"Página de tareas paginada por cursor."
+type TaskPage {
+  items: [Task!]!
+  "Cursor opaco para la siguiente página; null en la última."
+  nextCursor: String
+}
+
+"Usuario registrado; id es el sub de Google."
+type User {
+  id: ID!
+  nombre: String!
+  email: String!
+  foto: String!
+  creadoEn: String!
+  ultimoAcceso: String!
+}
+
+type Query {
+  "Tareas no eliminadas, más nuevas primero. limit 1-50 (default 10)."
+  tasks(limit: Int, cursor: String): TaskPage!
+  "Usuario autenticado. Usa POST /login: lo registra si hace falta y actualiza ultimoAcceso."
+  me: User!
+}
+
+type Mutation {
+  "Crea una tarea con completada = false."
+  createTask(titulo: String!, descripcion: String): Task!
+  "Fija completada al valor enviado."
+  setCompletada(id: ID!, completada: Boolean!): Task!
+  "Borrado lógico; true si se eliminó."
+  deleteTask(id: ID!): Boolean!
+}
