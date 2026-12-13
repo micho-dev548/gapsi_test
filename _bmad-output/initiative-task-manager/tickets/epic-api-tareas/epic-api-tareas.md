@@ -9,6 +9,7 @@ sources: [_bmad-output/initiative-task-manager/prd-task-manager/prd-task-manager
 companions: [_bmad-output/initiative-task-manager/arch-spine-task-manager/arch-spine-task-manager.md]
 after: [epic-persistencia]
 refined: true
+status: done
 risk: medium
 ---
 

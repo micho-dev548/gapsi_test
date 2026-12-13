@@ -11,7 +11,7 @@ after: ["1.2", "2.1"]
 refined: true
 hitl: true
 risk: high
-status: in-review
+status: done
 assignee: Neo
 ---
 
@@ -63,3 +63,4 @@ Verify: `npm test` y `go test ./...` pasan; con un ID token real, curl al gatewa
 - Cobertura: Go `adapters/http` y `app` al 100% por función; gateway 100% de líneas en `src/` (`npm run coverage`).
 - Verificado en local: curl al gateway sin token → 401, token falso → 401, `/health` → 200, preflight CORS → 204; directo a Go contra el emulador: register 201 → 409, login 200 con `ultimoAcceso` nuevo, `/tasks` de usuario nuevo 200.
 - Pendiente (HITL): recorrer UJ-1 con un ID token real de Google; requiere que el usuario cree el OAuth Client ID y lo ponga en `GOOGLE_CLIENT_ID` del `.env` del gateway (y del front). Despliegue con IAM (AD-5) en E04.
+- **Cerrada (2026-12-12):** UJ-1 recorrido con un ID token real de Google contra el gateway desplegado (newman, 0 fallas; ver historia 4.1). `GOOGLE_CLIENT_ID` cargado en Cloud Run y despliegue con IAM (AD-5) hecho en E04.

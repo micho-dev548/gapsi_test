@@ -11,6 +11,8 @@ after: []
 refined: true
 hitl: false
 risk: low
+status: done
+assignee: Tank
 ---
 
 # Firestore listo con índice, reglas y datos de prueba

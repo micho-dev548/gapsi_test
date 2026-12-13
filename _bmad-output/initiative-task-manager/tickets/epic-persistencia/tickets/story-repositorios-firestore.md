@@ -11,7 +11,7 @@ after: [1]
 refined: true
 hitl: false
 risk: medium
-status: in-review
+status: done
 assignee: Neo
 ---
 
@@ -65,3 +65,4 @@ Verify: `FIRESTORE_EMULATOR_HOST=localhost:8085 go test ./...` pasa en `sources/
 - Tests: unitarios del cursor + integración contra el emulador (se saltan sin `FIRESTORE_EMULATOR_HOST`), userIds únicos `test-<test>-<nanos>`.
 - Verificado: `go vet ./... && go test ./...` en verde con y sin emulador.
 - Pendiente (fuera de alcance): cablear el cliente y los repositorios en `cmd/api/main.go` con los casos de uso de E02/E01.
+- **Cerrada (2026-12-12):** repositorios cableados en `cmd/api/main.go` (historias 2.1 y 3.1) y probados contra Firestore de producción en `northamerica-south1` (historia 4.1).

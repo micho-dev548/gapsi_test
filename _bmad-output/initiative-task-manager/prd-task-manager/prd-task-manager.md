@@ -60,7 +60,7 @@ Contra-métrica: **pasos manuales sin documentar en el README = 0**. Mantiene ho
 - Colección de usuarios con registro propio (`POST /register`), registro automático en la primera llamada e ingreso con `POST /login`, que actualiza `ultimoAcceso`.
 
 **Después (y qué lo traería):**
-- GraphQL: deseable en el examen (peso 2); entra si E01–E04 terminan con tiempo.
+- GraphQL: deseable en el examen (peso 2); entra si E01–E04 terminan con tiempo. **Hecho (OQ-5 resuelto):** `/graphql` en el gateway orquesta al servicio Go.
 - Editar título y descripción: si el frontend lo pide.
 - Restaurar una tarea eliminada: el borrado lógico lo permite, pero nadie lo pidió.
 - Filtrar (por ejemplo, solo completadas), buscar u ordenar de otra forma: si el frontend lo pide; cada filtro nuevo necesita su índice.
@@ -202,7 +202,7 @@ Saved for this epic:
 | **OQ-2 — Forma del error** | Estructura JSON común de los errores (código, mensaje) | Winston (E01, E02) | Antes del OpenAPI |
 | **OQ-3 — Gateway → servicio privado** | Cómo se autentica el gateway ante el servicio Go privado en Cloud Run | Winston (E04) | Antes de desplegar |
 | **OQ-4 — Datos del usuario al servicio** | Cómo pasan `nombre`, `email` y `foto` del token al servicio para registrar (headers internos u otro) | Winston (E01) | Antes de `/register` y `/login` |
-| **OQ-5 — GraphQL** | Si entra después de E04 | Candidato | Al terminar E04 |
+| **OQ-5 — GraphQL** | ~~Si entra después de E04~~ **Resuelto (2026-12-12):** entra. El gateway expone `/graphql` (`oas/schema.graphql`), que orquesta al servicio Go con el mismo token | Candidato | Al terminar E04 |
 | **OQ-6 — Compartir tareas** | Modelo de permisos y su lugar en `users` o en una colección nueva | Fase futura | Al planificar esa épica |
 
 **Riesgos:**

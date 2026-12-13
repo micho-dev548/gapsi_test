@@ -11,7 +11,7 @@ after: ["1.2"]
 refined: true
 hitl: false
 risk: medium
-status: in-review
+status: done
 assignee: Neo
 ---
 
@@ -64,4 +64,5 @@ Verify: `go vet ./... && go test ./...` pasa y el recorrido con curl de UJ-2 fun
 - OAS: `oas/openapi.yaml` (3.1) con `GET/POST /tasks`, `PATCH/DELETE /tasks/{id}`, esquemas `Task`, `TaskPage`, `Error` y ejemplos; se agregó `INTERNAL_ERROR` al enum de códigos.
 - Verificado: `go vet` + `go test -count=1` en verde sin env y con el emulador; recorrido con curl contra el emulador con seed (2 páginas 10+9, crear, alternar, eliminar, 410, 403 con `seed-user-2`, 404, 401, 400).
 - Pendiente (fuera de alcance): `EnsureUser`, `/login`, `/register` y el gateway (historia 3.1); logs en JSON (hoy `gin.Logger`).
+- **Cerrada (2026-12-12):** `EnsureUser`, `/login`, `/register` y gateway entregados en la historia 3.1; API desplegada en Cloud Run y recorrida con newman (historia 4.1).
 

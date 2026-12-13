@@ -64,7 +64,7 @@ El evaluador de Gapsi recorre login, CRUD, paginación y rechazos contra la URL 
 ## Boundaries
 
 - Non-goal: el frontend (Spec Kit, Trinity), roles de admin, login no Google, borrado físico.
-- Non-goal: GraphQL, editar, restaurar, filtros y compartir tareas (fases futuras).
+- Non-goal: editar, restaurar, filtros y compartir tareas (fases futuras). GraphQL ya no es non-goal: **hecho** (OQ-5 resuelto, `/graphql` en el gateway orquesta al servicio Go).
 - Touch point: Firebase Hosting como origen CORS; owner: Trinity.
 
 ## References

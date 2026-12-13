@@ -172,7 +172,7 @@ Ratificado del código vivo (instalado y compilando el 2026-12-12):
 | firebase-tools (emulador) | 15.39 |
 
 ## Structural seed and operations
-**Entornos:** local (emulador 8085, gateway 8080, Go 8081) y producción (Cloud Run `us-central1` + Firestore del proyecto GCP).
+**Entornos:** local (emulador 8085, gateway 8080, Go 8081) y producción (Cloud Run `northamerica-south1` + Firestore del proyecto GCP).
 **Despliegue:** `gcloud run deploy --source` por servicio; gateway público, Go privado (AD-5); índices con `firebase deploy --only firestore:indexes`.
 **Envolvente operativa:** Cloud Run escala a cero, `max-instances` bajo (≤ 2) para acotar costo; Firestore en capa gratuita; sin backups (datos de prueba).
 **Gate antes de entregar:** `go vet`, `go test`, `npm test` en verde y recorrido UJ-1/UJ-2 contra la URL desplegada.
@@ -203,7 +203,8 @@ erDiagram
 - Payloads exactos y ejemplos de cada endpoint → E01/E02, al escribir el OAS.
 - Ruta para alternar `completada` (`PATCH /tasks/{id}` con body) → E02.
 - Detalle del seed (cantidad y usuarios de prueba) → E03, Tank.
-- GraphQL y compartir tareas → fases futuras (OQ-5, OQ-6 del PRD).
+- ~~GraphQL~~ → **resuelto (OQ-5, 2026-12-12):** `/graphql` en el gateway (`oas/schema.graphql`) orquesta al servicio Go reusando `verifyGoogleToken`.
+- Compartir tareas → fase futura (OQ-6 del PRD).
 
 ## Open questions
 - Proyecto GCP y OAuth Client ID: los crea el usuario antes de E04 (y antes de probar login real en E01).

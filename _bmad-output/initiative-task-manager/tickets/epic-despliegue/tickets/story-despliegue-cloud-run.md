@@ -11,7 +11,7 @@ after: ["3.1"]
 refined: true
 hitl: true
 risk: medium
-status: in-review
+status: done
 assignee: Neo
 ---
 
@@ -56,4 +56,6 @@ Verify: la colección Postman pasa contra la URL desplegada.
 - OAS: se agrega el gateway desplegado a `servers`.
 - **E04-REQ-05 (2026-12-12, cumplido):** `newman run` de la colección contra el gateway desplegado con un ID token real de Google (fuera del repo): 23 requests, 23 test-scripts, 52 assertions, **0 fallas**; respuesta media 249 ms (min 190, max 480). Incluye la carpeta GraphQL (createTask, tasks, deleteTask). La limpieza deja al usuario sin tareas de prueba.
 - **E04-REQ-06 / OKR-4 (2026-12-12, cumplido):** 20 × `curl -w '%{time_total}'` a `GET /tasks?limit=10` autenticado por el gateway: 20/20 → 200, min 297 ms, **p50 453 ms, p95 487 ms** (< 500 ms), max 498 ms. Cloud Run (`gcloud logging`, `httpRequest.latency`, mismas llamadas más las de newman, n=23): gateway p50 38 ms / p95 60 ms; backend p50 23 ms / p95 31 ms. Casi todo el tiempo de cliente es red de la máquina de prueba a `northamerica-south1` (TLS + RTT), no el servicio.
-- **Pendiente (HITL):** cronometrar el README (E04-REQ-04); confirmar la URL de Firebase Hosting en `ALLOWED_ORIGINS`. El usuario `users/neo-smoke-test` quedó en Firestore por la prueba de humo (pedir a Tank que lo borre).
+- ~~Pendiente (HITL): cronometrar el README (E04-REQ-04); confirmar la URL de Firebase Hosting en `ALLOWED_ORIGINS`.~~ Resuelto (ver abajo). El usuario `users/neo-smoke-test` que dejó la prueba de humo **ya fue borrado por Tank** de Firestore de producción (no tenía tareas; verificado con 404).
+- **Actualización (2026-12-12):** `ALLOWED_ORIGINS` en Cloud Run ya incluye `https://gapsi-task-manager-2026.web.app` y `https://gapsi-task-manager-2026.firebaseapp.com`, y `GOOGLE_CLIENT_ID` está cargado. Proyecto SoapUI `oas/soapui/task-manager-soapui-project.xml` (endpoint del gateway, propiedad `token`, TestSuite Health / Sin token 401 / Flujo con token con property transfer del id); `testrunner.sh` 5.10.1 contra Cloud Run: Health 2/2 y Sin token 401 4/4 assertions válidas. Quedaba solo cronometrar el README (E04-REQ-04, HITL).
+- **E04-REQ-04 (2026-12-12, cumplido, HITL):** el usuario cronometró el README desde un clon limpio: emulador, seed (2 usuarios, 30 tareas), backend (health y tareas), gateway (200 health, 401 sin token, 204 CORS) y frontend 200, sin tocar nada; menos de 5 minutos con dependencias en caché (≤ 15 min).
