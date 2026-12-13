@@ -19,12 +19,12 @@ export function Avatar({ src, name }: Props) {
         alt=""
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className="size-9 rounded-full object-cover ring-2 ring-white"
+        className="size-10 rounded-full object-cover ring-2 ring-white outline-2 outline-offset-2 outline-indigo-200"
       />
     )
   }
   return (
-    <span className="grid size-9 place-items-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 ring-2 ring-white">
+    <span className="grid size-10 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-semibold text-white ring-2 ring-white outline-2 outline-offset-2 outline-indigo-200">
       {initials || '?'}
     </span>
   )

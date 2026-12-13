@@ -110,6 +110,12 @@ export function TasksPage({ user }: { user: User }) {
 
   return (
     <AppLayout header={<Header user={user} onSignOut={() => signOut()} />}>
+      <div className="animate-fade-in">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          Hola, {user.nombre.split(' ')[0] || 'de nuevo'}
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">¿Qué vamos a sacar adelante hoy?</p>
+      </div>
       <TaskForm onCreate={handleCreate} />
       <TaskList
         items={items}

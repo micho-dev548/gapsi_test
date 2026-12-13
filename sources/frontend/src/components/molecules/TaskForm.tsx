@@ -41,9 +41,9 @@ export function TaskForm({ onCreate }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 transition-shadow duration-300 focus-within:shadow-md focus-within:ring-indigo-200 sm:p-5">
       <div>
-        <label htmlFor="titulo" className="mb-1 block text-sm font-medium text-slate-700">
+        <label htmlFor="titulo" className="mb-1.5 block text-sm font-semibold text-slate-800">
           Nueva tarea
         </label>
         <Input
@@ -74,7 +74,7 @@ export function TaskForm({ onCreate }: Props) {
           {serverError}
         </p>
       )}
-      <Button type="submit" disabled={sending || (touched && !valid)} className="self-end">
+      <Button type="submit" disabled={sending || (touched && !valid)} className="w-full sm:w-auto sm:self-end">
         <Icon icon={faPlus} />
         {sending ? 'Creando…' : 'Crear tarea'}
       </Button>
@@ -86,7 +86,7 @@ function FieldHint({ error, count, max }: { error: string | null; count: number;
   return (
     <div className="mt-1 flex justify-between text-xs">
       <span className="text-rose-600">{error}</span>
-      <span className={count > max ? 'text-rose-600' : 'text-slate-400'}>
+      <span className={count > max ? 'text-rose-600' : 'text-slate-500'}>
         {count}/{max}
       </span>
     </div>

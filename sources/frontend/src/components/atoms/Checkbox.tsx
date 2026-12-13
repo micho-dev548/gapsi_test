@@ -22,8 +22,8 @@ export function Checkbox({ checked, disabled = false, label, onChange }: Props) 
       />
       <span
         className={`grid size-6 place-items-center rounded-full border-2 transition-all duration-200
-          peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-300
-          ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 bg-white text-transparent hover:border-emerald-400'}`}
+          peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2
+          ${checked ? 'animate-pop border-emerald-500 bg-emerald-500 text-white shadow-sm shadow-emerald-500/30' : 'border-slate-400 bg-white text-transparent hover:border-emerald-500 hover:bg-emerald-50'}`}
       >
         <Icon icon={faCheck} className={`text-xs transition-transform duration-200 ${checked ? 'scale-100' : 'scale-0'}`} />
       </span>

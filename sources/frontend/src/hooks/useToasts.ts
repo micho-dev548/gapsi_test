@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export type ToastKind = 'error' | 'success' | 'info'
 export type ToastMessage = { id: number; kind: ToastKind; text: string }
 
-const TOAST_MS = 5000
+export const TOAST_MS = 5000
 
 // Avisos no bloqueantes que se cierran solos a los 5 s.
 export function useToasts() {

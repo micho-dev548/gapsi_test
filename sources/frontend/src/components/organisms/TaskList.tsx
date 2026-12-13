@@ -1,10 +1,10 @@
-import { faClipboardList, faRotateRight } from '@fortawesome/free-solid-svg-icons'
+import { faFeatherPointed, faRotateRight } from '@fortawesome/free-solid-svg-icons'
 import type { ListStatus } from '../../hooks/useInfiniteTasks'
 import type { ApiError, Task } from '../../types'
 import { Button } from '../atoms/Button'
 import { Icon } from '../atoms/Icon'
-import { Spinner } from '../atoms/Spinner'
 import { TaskItem } from '../molecules/TaskItem'
+import { TaskSkeleton } from '../molecules/TaskSkeleton'
 
 type Props = {
   items: Task[]
@@ -23,13 +23,20 @@ export function TaskList(props: Props) {
 
   if (status === 'done' && items.length === 0) {
     return (
-      <div className="animate-fade-in rounded-xl border-2 border-dashed border-slate-300 p-10 text-center text-slate-500">
-        <Icon icon={faClipboardList} className="mb-3 text-4xl text-slate-300" />
-        <p className="font-medium">Aún no tienes tareas.</p>
-        <p className="text-sm">Crea la primera con el formulario de arriba.</p>
+      <div className="flex animate-slide-up flex-col items-center rounded-2xl border-2 border-dashed border-slate-300 bg-white/60 px-6 py-12 text-center">
+        <span className="mb-4 grid size-16 animate-float place-items-center rounded-2xl bg-gradient-to-br from-indigo-100 to-emerald-100 text-2xl text-indigo-600 shadow-sm">
+          <Icon icon={faFeatherPointed} />
+        </span>
+        <p className="text-lg font-semibold text-slate-800">Tu lista está en blanco</p>
+        <p className="mt-1 max-w-xs text-sm text-slate-600">
+          Aún no tienes tareas. Escribe la primera arriba y date el gusto de tacharla después.
+        </p>
       </div>
     )
   }
+
+  // Skeletons: 3 en la carga inicial, 2 al pedir la página siguiente.
+  const skeletons = status === 'loading' ? (items.length === 0 ? 3 : 2) : 0
 
   return (
     <section aria-label="Tus tareas">
@@ -44,13 +51,20 @@ export function TaskList(props: Props) {
             onDelete={onDelete}
           />
         ))}
+        {Array.from({ length: skeletons }, (_, i) => (
+          <TaskSkeleton key={`skeleton-${i}`} />
+        ))}
       </ul>
 
       {/* Centinela: al entrar en pantalla se pide la siguiente página. */}
       <div ref={sentinelRef} className="h-1" />
 
-      <div className="flex justify-center py-4">
-        {status === 'loading' && <Spinner label="Cargando tareas…" />}
+      <div className="flex justify-center py-2">
+        {status === 'loading' && (
+          <p role="status" className="sr-only">
+            Cargando tareas…
+          </p>
+        )}
         {status === 'error' && (
           <div className="flex animate-fade-in flex-col items-center gap-2 text-sm text-rose-700">
             <p>{error?.message ?? 'No se pudieron cargar las tareas.'}</p>
@@ -60,7 +74,13 @@ export function TaskList(props: Props) {
             </Button>
           </div>
         )}
-        {status === 'done' && items.length > 0 && <p className="text-xs text-slate-400">No hay más tareas.</p>}
+        {status === 'done' && items.length > 0 && (
+          <p className="flex items-center gap-2 text-xs text-slate-500">
+            <span aria-hidden="true" className="h-px w-8 bg-slate-300" />
+            No hay más tareas
+            <span aria-hidden="true" className="h-px w-8 bg-slate-300" />
+          </p>
+        )}
       </div>
     </section>
   )
