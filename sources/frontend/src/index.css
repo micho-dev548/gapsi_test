@@ -1,1 +1,26 @@
 @import "tailwindcss";
+
+/* Animaciones sutiles reutilizables (Tailwind v4: tokens en @theme). */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --animate-fade-in: fade-in 250ms ease-out both;
+  --animate-slide-down: slide-down 300ms ease-out both;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slide-down {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+body {
+  @apply bg-slate-100 text-slate-800 antialiased;
+}
+
+dialog::backdrop {
+  @apply bg-slate-900/40 backdrop-blur-sm;
+}

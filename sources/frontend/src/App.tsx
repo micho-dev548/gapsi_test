@@ -1,14 +1,9 @@
-import { faListCheck } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { useAuth } from './hooks/useAuth'
+import { LoginPage } from './pages/LoginPage'
+import { TasksPage } from './pages/TasksPage'
 
-// Esqueleto inicial: confirma que Tailwind y Font Awesome están cargados.
+// Sin usuario autenticado solo se muestra el login.
 export default function App() {
-  return (
-    <main className="min-h-screen grid place-items-center bg-slate-100">
-      <h1 className="text-3xl font-bold text-slate-800">
-        <FontAwesomeIcon icon={faListCheck} className="mr-3 text-indigo-600" />
-        Task Manager
-      </h1>
-    </main>
-  )
+  const { user, status } = useAuth()
+  return status === 'authenticated' && user ? <TasksPage key={user.id} user={user} /> : <LoginPage />
 }
