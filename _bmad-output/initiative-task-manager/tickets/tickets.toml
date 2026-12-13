@@ -1,0 +1,36 @@
+# Épicas de la iniciativa, en orden de construcción.
+
+[[epic]]
+id = 1
+slug = "epic-persistencia"
+title = "E03 · Persistencia en Firestore"
+description = "Las tareas y usuarios se guardan y se listan paginados contra el emulador con datos de prueba."
+covers = ["CAP-2", "CAP-3", "CAP-4"]
+okrs = ["OKR-1", "OKR-4"]
+
+[[epic]]
+id = 2
+slug = "epic-api-tareas"
+title = "E02 · API de tareas"
+description = "El servicio Go lista, crea, completa/desmarca y elimina tareas del usuario, documentado en OpenAPI."
+covers = ["CAP-3", "CAP-4", "CAP-5"]
+okrs = ["OKR-1", "OKR-3", "OKR-4"]
+after = [{ epic = 1, needs = "repositorios Firestore de tareas" }]
+
+[[epic]]
+id = 3
+slug = "epic-acceso-seguro"
+title = "E01 · Acceso seguro"
+description = "El gateway valida el token de Google, registra e ingresa al usuario y pasa su identidad al servicio Go."
+covers = ["CAP-1", "CAP-2"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ epic = 1, needs = "repositorio de users" }, { epic = 2, needs = "rutas /tasks del servicio Go" }]
+
+[[epic]]
+id = 4
+slug = "epic-despliegue"
+title = "E04 · Despliegue y entrega"
+description = "Gateway y servicio Go corren en Cloud Run y el evaluador levanta todo en local con el README."
+covers = ["CAP-6"]
+okrs = ["OKR-1", "OKR-2", "OKR-4"]
+after = [{ epic = 3, needs = "gateway completo" }]

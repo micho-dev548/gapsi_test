@@ -1,0 +1,25 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Firestore listo con índice, reglas y datos de prueba"
+description = "Tank actualiza el índice del listado, cierra las reglas y entrega el seed y los scripts de estructura en scripts-db."
+verify = "Con el emulador arriba, npm run seed carga ~30 tareas y el índice aparece en firestore.indexes.json."
+covers = ["E03-REQ-01", "E03-REQ-02", "E03-REQ-03"]
+okrs = ["OKR-1", "OKR-4"]
+invariants = ["INV-7", "INV-8"]
+after = []
+hitl = false
+risk = "low"
+
+[[entry]]
+id = 2
+type = "story"
+title = "Repositorios Firestore de tareas y usuarios"
+description = "Neo implementa TaskRepository y UserRepository sobre Firestore y los prueba contra el emulador."
+verify = "go test ./internal/adapters/firestore/... pasa con FIRESTORE_EMULATOR_HOST apuntando al emulador."
+covers = ["E03-REQ-04", "E03-REQ-05", "E03-REQ-06", "E03-REQ-07", "E03-REQ-08", "E03-REQ-09"]
+okrs = ["OKR-1", "OKR-4"]
+invariants = ["INV-1", "INV-5", "INV-6", "INV-7"]
+after = [1]
+hitl = false
+risk = "medium"

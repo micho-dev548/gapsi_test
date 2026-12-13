@@ -1,0 +1,12 @@
+[[entry]]
+id = 1
+type = "story"
+title = "API de tareas en el servicio Go"
+description = "Neo expone /tasks con casos de uso, reglas 404/403/410 y la forma de error común, documentado en OpenAPI."
+verify = "Con el emulador y el seed, curl con X-User-Id lista, crea, alterna y elimina; una tarea ajena da 403 y una eliminada 410."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03", "E02-REQ-04", "E02-REQ-05", "E02-REQ-06", "E02-REQ-07", "E02-REQ-08", "E02-REQ-09", "E02-REQ-10", "E02-REQ-11"]
+okrs = ["OKR-1", "OKR-3", "OKR-4"]
+invariants = ["INV-1", "INV-2", "INV-4", "INV-5", "INV-6", "INV-7", "INV-10"]
+after = ["1.2"]
+hitl = false
+risk = "medium"

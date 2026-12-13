@@ -1,0 +1,12 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Backend desplegado en Cloud Run con README y colección"
+description = "El usuario crea el proyecto GCP; Neo despliega gateway y servicio Go, escribe el README de arranque local y la colección Postman."
+verify = "La colección Postman pasa contra la URL del gateway y un clon limpio arranca en local en 15 minutos o menos."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-03", "E04-REQ-04", "E04-REQ-05", "E04-REQ-06"]
+okrs = ["OKR-1", "OKR-2", "OKR-4"]
+invariants = ["INV-8"]
+after = ["3.1"]
+hitl = true
+risk = "medium"
