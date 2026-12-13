@@ -24,3 +24,4 @@ playwright-report/
 
 # Logs de emuladores de Firebase
 *-debug.log
+.firebase/
