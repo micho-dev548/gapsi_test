@@ -11,6 +11,8 @@ after: ["1.2"]
 refined: true
 hitl: false
 risk: medium
+status: in-review
+assignee: Neo
 ---
 
 # API de tareas en el servicio Go
@@ -51,3 +53,15 @@ Verify: `go vet ./... && go test ./...` pasa y el recorrido con curl de UJ-2 fun
 
 - parent — _bmad-output/initiative-task-manager/tickets/epic-api-tareas/epic-api-tareas.md, section Requirements
 - architecture — _bmad-output/initiative-task-manager/arch-spine-task-manager/arch-spine-task-manager.md (AD-3, AD-4, AD-7, AD-8, AD-9, Consistency conventions)
+
+## Implementation notes (Neo, 2026-12-12)
+
+- Dominio: Factory `NewTask(userID, titulo, descripcion)` marcada `// PATTERN: Factory`; recorta ambos campos, cuenta runas (titulo 1–100, descripcion ≤ 500), deja `completada=false`, `eliminada=false`, sin id y `creadoEn` = ahora UTC en ms. Errores nuevos `ErrForbidden`, `ErrTaskDeleted`, `ErrValidation` y `ValidationError` (mensaje + `errors.Is(err, ErrValidation)`).
+- Casos de uso (`internal/app/tasks.go`, `TaskUseCases`): `ListTasks` (limit 1–50; el default 10 lo aplica el handler si no llega `limit`), `CreateTask`, `ToggleTask` (fija el valor enviado), `DeleteTask`. Orden AD-7 en `ownedTask`: 404 → 403 → 410 (ajena y eliminada da 403).
+- HTTP (`internal/adapters/http`): grupo `/tasks` con middleware `requireUserID` (401 `UNAUTHORIZED`); `writeDomainError` mapea a `VALIDATION_ERROR`/`INVALID_CURSOR` 400, `NOT_FOUND` 404, `FORBIDDEN` 403, `TASK_DELETED` 410 ("La tarea ha sido eliminada") y `INTERNAL_ERROR` 500 sin detalle. `NoRoute` también usa AD-3. `POST` responde 201 con `Location`; `DELETE` 204 sin cuerpo; campos extra del body (`id`, `userId`, `completada`) se ignoran.
+- `cmd/api/main.go`: cliente Firestore (`GCP_PROJECT_ID`, emulador por `FIRESTORE_EMULATOR_HOST`) → `FirestoreTaskRepository` → `TaskUseCases` → router; `/health` y godotenv se mantienen.
+- Mock en memoria `internal/ports/mocks` (mismas reglas que el adaptador) usado por los tests de casos de uso y de handlers.
+- OAS: `oas/openapi.yaml` (3.1) con `GET/POST /tasks`, `PATCH/DELETE /tasks/{id}`, esquemas `Task`, `TaskPage`, `Error` y ejemplos; se agregó `INTERNAL_ERROR` al enum de códigos.
+- Verificado: `go vet` + `go test -count=1` en verde sin env y con el emulador; recorrido con curl contra el emulador con seed (2 páginas 10+9, crear, alternar, eliminar, 410, 403 con `seed-user-2`, 404, 401, 400).
+- Pendiente (fuera de alcance): `EnsureUser`, `/login`, `/register` y el gateway (historia 3.1); logs en JSON (hoy `gin.Logger`).
+

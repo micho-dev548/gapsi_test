@@ -1,0 +1,367 @@
+openapi: 3.1.0
+info:
+  title: Task Manager API (Examen Gapsi)
+  version: 0.2.0
+  description: |
+    API pública del Task Manager. El frontend llama al **gateway** con el ID token de Google
+    en `Authorization: Bearer <token>`; el gateway lo valida en cada request (AD-1) y reenvía
+    al servicio Go con la identidad interna en `X-User-*` (AD-2).
+
+    Reglas comunes:
+    - Todo error tiene la forma `{ "error": { "code", "message" } }` (AD-3), igual en gateway y servicio Go.
+    - Un usuario solo ve y modifica sus propias tareas (INV-1, INV-2).
+    - El `id` de la tarea lo genera el sistema; si el cliente envía uno se ignora (INV-5, INV-10).
+    - El borrado es lógico: una tarea eliminada no vuelve a aparecer en el listado (INV-7).
+    - Paginación por cursor opaco, nunca por offset (INV-6, AD-4).
+    - `creadoEn` va en ISO 8601 UTC con milisegundos; el front lo muestra como `dd-mmm-yy` y `hh:mm`.
+
+    `/login` y `/register` se documentan en la historia de acceso (E01).
+servers:
+  - url: http://localhost:8080
+    description: Gateway local (público para el frontend)
+  - url: http://localhost:8081
+    description: Servicio Go local (solo lo llama el gateway; requiere X-User-Id)
+security:
+  - googleIdToken: []
+tags:
+  - name: tasks
+    description: Tareas del usuario autenticado
+paths:
+  /tasks:
+    get:
+      tags: [tasks]
+      operationId: listTasks
+      summary: Lista paginada de las tareas del usuario
+      description: |
+        Devuelve las tareas no eliminadas del usuario, más nuevas primero (por `creadoEn` desc).
+        Para la siguiente página se envía el `nextCursor` recibido; en la última página es `null`.
+      parameters:
+        - $ref: '#/components/parameters/XUserId'
+        - name: limit
+          in: query
+          required: false
+          description: Tamaño de página (1–50). Sin `limit` se usa 10.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: cursor
+          in: query
+          required: false
+          description: Cursor opaco devuelto en `nextCursor` de la página anterior. Vacío = primera página.
+          schema:
+            type: string
+          example: ZkVhbWRGT3hYUnBXMEVaTjVxbDE
+      responses:
+        '200':
+          description: Página de tareas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskPage'
+              examples:
+                conSiguiente:
+                  summary: Primera página con más resultados
+                  value:
+                    items:
+                      - id: fEamdFOxXRpW0EZN5ql1
+                        titulo: Comprar pan
+                        descripcion: Integral, en la panadería de la esquina
+                        completada: false
+                        creadoEn: '2026-12-12T18:30:15.123Z'
+                      - id: Qm4b0pWZcH7tLx9aRv2s
+                        titulo: Pagar la luz
+                        descripcion: ''
+                        completada: true
+                        creadoEn: '2026-12-11T09:05:00.000Z'
+                    nextCursor: UW00YjBwV1pjSDd0THg5YVJ2MnM
+                ultima:
+                  summary: Última página
+                  value:
+                    items:
+                      - id: a1B2c3D4e5F6g7H8i9J0
+                        titulo: Llamar al banco
+                        descripcion: ''
+                        completada: false
+                        creadoEn: '2026-12-01T12:00:00.000Z'
+                    nextCursor: null
+        '400':
+          description: '`limit` fuera de 1–50 o no numérico (`VALIDATION_ERROR`), o cursor ilegible o ajeno (`INVALID_CURSOR`)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limit:
+                  value:
+                    error: { code: VALIDATION_ERROR, message: limit debe estar entre 1 y 50 }
+                cursor:
+                  value:
+                    error: { code: INVALID_CURSOR, message: El cursor no es válido }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [tasks]
+      operationId: createTask
+      summary: Crea una tarea
+      description: |
+        Crea una tarea del usuario con `completada: false` y `creadoEn` = ahora.
+        `titulo` se recorta y debe medir 1–100 caracteres; `descripcion` (opcional) hasta 500.
+        Cualquier otro campo del body (`id`, `userId`, `completada`...) se ignora.
+      parameters:
+        - $ref: '#/components/parameters/XUserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+            example:
+              titulo: Comprar pan
+              descripcion: Integral, en la panadería de la esquina
+      responses:
+        '201':
+          description: Tarea creada
+          headers:
+            Location:
+              description: Ruta de la tarea creada
+              schema:
+                type: string
+              example: /tasks/fEamdFOxXRpW0EZN5ql1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: fEamdFOxXRpW0EZN5ql1
+                titulo: Comprar pan
+                descripcion: Integral, en la panadería de la esquina
+                completada: false
+                creadoEn: '2026-12-12T18:30:15.123Z'
+        '400':
+          description: Body inválido, `titulo` vacío o de más de 100, o `descripcion` de más de 500
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: { code: VALIDATION_ERROR, message: el título debe tener entre 1 y 100 caracteres }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /tasks/{id}:
+    parameters:
+      - $ref: '#/components/parameters/XUserId'
+      - name: id
+        in: path
+        required: true
+        description: Id de la tarea (generado por Firestore)
+        schema:
+          type: string
+        example: fEamdFOxXRpW0EZN5ql1
+    patch:
+      tags: [tasks]
+      operationId: toggleTask
+      summary: Marca o desmarca una tarea como completada
+      description: |
+        Fija `completada` al valor enviado y devuelve la tarea.
+        Orden de decisión (AD-7): no existe → 404, es de otro usuario → 403, está eliminada → 410.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToggleTaskRequest'
+            example:
+              completada: true
+      responses:
+        '200':
+          description: Tarea actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: fEamdFOxXRpW0EZN5ql1
+                titulo: Comprar pan
+                descripcion: Integral, en la panadería de la esquina
+                completada: true
+                creadoEn: '2026-12-12T18:30:15.123Z'
+        '400':
+          description: Body sin `completada` booleana
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: { code: VALIDATION_ERROR, message: El cuerpo debe ser JSON con completada booleana }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/TaskDeleted'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [tasks]
+      operationId: deleteTask
+      summary: Elimina una tarea (borrado lógico)
+      description: |
+        Marca la tarea como eliminada; deja de salir en el listado. Solo el dueño puede eliminarla.
+        Orden de decisión (AD-7): no existe → 404, es de otro usuario → 403, ya eliminada → 410.
+      responses:
+        '204':
+          description: Tarea eliminada (sin cuerpo)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/TaskDeleted'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    googleIdToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: ID token de Google Sign-In (audience = GOOGLE_CLIENT_ID). Lo valida el gateway en cada request.
+  parameters:
+    XUserId:
+      name: X-User-Id
+      in: header
+      required: false
+      description: |
+        Header interno gateway → servicio Go con el `sub` del usuario (AD-2). El gateway descarta el
+        que envíe el cliente y lo vuelve a poner. El servicio Go responde 401 si falta.
+      schema:
+        type: string
+      example: seed-user-1
+  schemas:
+    Task:
+      type: object
+      description: Tarea tal como la expone la API (sin `userId` ni `eliminada`).
+      required: [id, titulo, descripcion, completada, creadoEn]
+      properties:
+        id:
+          type: string
+          description: Generado por Firestore
+          readOnly: true
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 100
+        descripcion:
+          type: string
+          maxLength: 500
+        completada:
+          type: boolean
+        creadoEn:
+          type: string
+          format: date-time
+          description: ISO 8601 en UTC con milisegundos
+          readOnly: true
+          examples: ['2026-12-12T18:30:15.123Z']
+    TaskPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        nextCursor:
+          type: [string, 'null']
+          description: Cursor opaco para la siguiente página; `null` en la última.
+    CreateTaskRequest:
+      type: object
+      required: [titulo]
+      properties:
+        titulo:
+          type: string
+          description: Se recorta; 1–100 caracteres
+          minLength: 1
+          maxLength: 100
+        descripcion:
+          type: string
+          maxLength: 500
+          default: ''
+    ToggleTaskRequest:
+      type: object
+      required: [completada]
+      properties:
+        completada:
+          type: boolean
+    Error:
+      type: object
+      description: Forma única del error (AD-3).
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - INVALID_CURSOR
+                - UNAUTHORIZED
+                - FORBIDDEN
+                - NOT_FOUND
+                - ALREADY_REGISTERED
+                - TASK_DELETED
+                - INTERNAL_ERROR
+            message:
+              type: string
+  responses:
+    Unauthorized:
+      description: Sin token válido (gateway) o sin `X-User-Id` (servicio Go)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: { code: UNAUTHORIZED, message: Falta la identidad del usuario }
+    Forbidden:
+      description: La tarea es de otro usuario (eliminada o no)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: { code: FORBIDDEN, message: No tienes permiso sobre esta tarea }
+    NotFound:
+      description: La tarea no existe
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: { code: NOT_FOUND, message: La tarea no existe }
+    TaskDeleted:
+      description: La tarea es propia pero fue eliminada
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: { code: TASK_DELETED, message: La tarea ha sido eliminada }
+    InternalError:
+      description: Error inesperado (sin detalles internos)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: { code: INTERNAL_ERROR, message: Error interno del servidor }
