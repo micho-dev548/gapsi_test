@@ -22,14 +22,17 @@ Colección `tasks` (ver `CLAUDE.md`):
 - `id`: ID del documento, lo genera Firestore.
 - `titulo`, `descripcion`: string.
 - `completada`: boolean.
+- `eliminada`: boolean (borrado lógico; nunca se borra el documento).
 - `userId`: string (el `sub` del token de Google).
 - `creadoEn`: timestamp. Única fuente de la fecha y hora de creación; el front la muestra como `dd-mmm-yy` y `hh:mm`.
 
+Colección `users` (id del documento = `sub` de Google): `nombre`, `email`, `foto` (string), `creadoEn`, `ultimoAcceso` (timestamp).
+
 ## Consultas y paginación
-- Listado: `where userId == X` + `orderBy creadoEn desc` + `limit N`.
+- Listado: `where userId == X` + `where eliminada == false` + `orderBy creadoEn desc` + `limit N`.
 - Paginación por cursor con `startAfter(<último documento>)`. Nunca offset.
 - El cursor que viaja al cliente es opaco (base64 del ID del último documento).
-- Índice compuesto requerido: `userId ASC, creadoEn DESC`, en `sources/database/firestore.indexes.json`. Cada consulta nueva necesita su índice ahí.
+- Índice compuesto requerido: `userId ASC, eliminada ASC, creadoEn DESC`, en `sources/database/firestore.indexes.json`. Cada consulta nueva necesita su índice ahí.
 
 ## Entregables en scripts-db/
 - `schema.md`             → descripción del modelo, índices y reglas (referencia a `sources/database/`).

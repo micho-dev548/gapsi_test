@@ -27,10 +27,13 @@ Puedes **leer** cualquier archivo del repo para entender el contexto, pero **nun
 ## Contrato
 - La fuente de verdad de la API es `oas/openapi.yaml`. Si un endpoint cambia, actualiza primero el OAS.
 - Endpoints:
+  - POST   /login                    → registra si hace falta y actualiza `ultimoAcceso`
+  - POST   /register                 → 201, o 409 si ya existe
   - GET    /tasks?cursor=&limit=     → lista paginada del usuario autenticado
   - POST   /tasks                    → crear tarea
-  - PATCH  /tasks/{id}/complete      → marcar como completada
-  - DELETE /tasks/{id}               → eliminar tarea
+  - PATCH  /tasks/{id}               → `{ completada: true|false }` (alterna)
+  - DELETE /tasks/{id}               → borrado lógico (`eliminada = true`)
+- Decisiones de arquitectura (AD-1..AD-10) en `_bmad-output/initiative-task-manager/arch-spine-task-manager/arch-spine-task-manager.md`; historias en `_bmad-output/initiative-task-manager/tickets/`.
 - Respuesta de listado: `{ items: Task[], nextCursor: string | null }`
 - `Task` en la API: `id`, `titulo`, `descripcion`, `completada`, `creadoEn` (ISO 8601). El front lo formatea a `dd-mmm-yy` y `hh:mm`.
 
@@ -40,8 +43,8 @@ sources/backend/
   cmd/api/main.go      # inyección de dependencias y arranque
   internal/
     domain/            # Task, errores de dominio, Factory NewTask
-    ports/             # interfaz TaskRepository
-    app/               # casos de uso: ListTasks, CreateTask, CompleteTask, DeleteTask
+    ports/             # interfaces TaskRepository y UserRepository
+    app/               # casos de uso: Login, Register, EnsureUser, ListTasks, CreateTask, ToggleTask, DeleteTask
     adapters/
       firestore/       # FirestoreTaskRepository
       http/            # handlers y router (Gin)

@@ -28,7 +28,7 @@ App de tareas (To-Do) full-stack del examen práctico de Gapsi, desarrollada con
 
 ## Conventions that differ from defaults
 
-- Campos de dominio en español (`titulo`, `descripcion`, `completada`, `userId`, `creadoEn`), nunca en inglés (`createdAt`, `title`...). Colección `tasks`; el `id` lo genera Firestore.
+- Campos de dominio en español (`titulo`, `descripcion`, `completada`, `eliminada`, `userId`, `creadoEn`; `users`: `nombre`, `email`, `foto`, `ultimoAcceso`), nunca en inglés (`createdAt`, `title`...). Colección `tasks`; el `id` lo genera Firestore.
 - `creadoEn` (timestamp) es la única fuente de fecha y hora: ordena y pagina, la API lo entrega en ISO 8601 y el front lo muestra como `dd-mmm-yy` y `hh:mm`.
 - Paginar con cursor (`startAfter` + `limit`), nunca con offset; el front hace scroll infinito con `IntersectionObserver`.
 - Marcar cada patrón de diseño con `// PATTERN: <Nombre> — <motivo>`; los de cada capa están en la guía de su proyecto.
