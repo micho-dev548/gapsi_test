@@ -17,6 +17,7 @@ const (
 	codeUnauthorized  = "UNAUTHORIZED"
 	codeForbidden     = "FORBIDDEN"
 	codeNotFound      = "NOT_FOUND"
+	codeAlreadyExists = "ALREADY_REGISTERED"
 	codeTaskDeleted   = "TASK_DELETED"
 	codeInternal      = "INTERNAL_ERROR"
 )
@@ -47,6 +48,8 @@ func writeDomainError(c *gin.Context, err error) {
 		writeError(c, http.StatusBadRequest, codeInvalidCursor, "El cursor no es válido")
 	case errors.Is(err, domain.ErrNotFound):
 		writeError(c, http.StatusNotFound, codeNotFound, "La tarea no existe")
+	case errors.Is(err, domain.ErrAlreadyExists):
+		writeError(c, http.StatusConflict, codeAlreadyExists, "El usuario ya está registrado")
 	case errors.Is(err, domain.ErrForbidden):
 		writeError(c, http.StatusForbidden, codeForbidden, "No tienes permiso sobre esta tarea")
 	case errors.Is(err, domain.ErrTaskDeleted):

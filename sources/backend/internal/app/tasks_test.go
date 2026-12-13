@@ -221,3 +221,26 @@ func TestDeleteTask(t *testing.T) {
 		})
 	}
 }
+
+// Si falla la escritura después de validar la tarea, el error se propaga (toggle y delete).
+func TestTaskWriteErrors(t *testing.T) {
+	cases := []struct {
+		name string
+		run  func(uc *app.TaskUseCases) error
+	}{
+		{"toggle", func(uc *app.TaskUseCases) error {
+			_, err := uc.ToggleTask(context.Background(), "u1", "t01", true)
+			return err
+		}},
+		{"delete", func(uc *app.TaskUseCases) error { return uc.DeleteTask(context.Background(), "u1", "t01") }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := fixture()
+			repo.WriteErr = errBoom
+			if err := tc.run(app.NewTaskUseCases(repo)); !errors.Is(err, errBoom) {
+				t.Fatalf("err = %v, want %v", err, errBoom)
+			}
+		})
+	}
+}

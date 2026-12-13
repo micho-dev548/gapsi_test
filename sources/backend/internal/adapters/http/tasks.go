@@ -4,18 +4,12 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/gapsi-test/backend/internal/app"
 	"github.com/gapsi-test/backend/internal/domain"
 )
-
-// HeaderUserID trae el sub de Google; solo lo pone el gateway (AD-2, INV-4).
-const HeaderUserID = "X-User-Id"
-
-const ctxUserID = "userID"
 
 // TaskService son los casos de uso que necesitan los handlers (los implementa app.TaskUseCases).
 type TaskService interface {
@@ -62,17 +56,6 @@ type createTaskRequest struct {
 // toggleTaskRequest: completada es obligatoria, por eso es puntero.
 type toggleTaskRequest struct {
 	Completada *bool `json:"completada"`
-}
-
-// requireUserID corta con 401 si el gateway no envió la identidad.
-func requireUserID(c *gin.Context) {
-	userID := strings.TrimSpace(c.GetHeader(HeaderUserID))
-	if userID == "" {
-		writeError(c, http.StatusUnauthorized, codeUnauthorized, "Falta la identidad del usuario")
-		return
-	}
-	c.Set(ctxUserID, userID)
-	c.Next()
 }
 
 type taskHandler struct {

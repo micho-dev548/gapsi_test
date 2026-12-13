@@ -29,12 +29,12 @@ func main() {
 	}
 	defer client.Close()
 
-	// Inyección de dependencias: adaptador Firestore → casos de uso → handlers HTTP.
-	taskRepo := firestore.NewFirestoreTaskRepository(client)
-	tasks := app.NewTaskUseCases(taskRepo)
+	// Inyección de dependencias: adaptadores Firestore → casos de uso → handlers HTTP.
+	tasks := app.NewTaskUseCases(firestore.NewFirestoreTaskRepository(client))
+	users := app.NewUserUseCases(firestore.NewFirestoreUserRepository(client))
 
 	log.Printf("backend escuchando en :%s", port)
-	if err := httpadapter.NewRouter(tasks).Run(":" + port); err != nil {
+	if err := httpadapter.NewRouter(tasks, users).Run(":" + port); err != nil {
 		log.Fatal(err)
 	}
 }

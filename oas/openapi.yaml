@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Task Manager API (Examen Gapsi)
-  version: 0.2.0
+  version: 0.3.0
   description: |
     API pública del Task Manager. El frontend llama al **gateway** con el ID token de Google
     en `Authorization: Bearer <token>`; el gateway lo valida en cada request (AD-1) y reenvía
@@ -24,9 +24,101 @@ servers:
 security:
   - googleIdToken: []
 tags:
+  - name: auth
+    description: Ingreso y registro con Google
   - name: tasks
     description: Tareas del usuario autenticado
+  - name: health
+    description: Estado del servicio
 paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: health
+      summary: Estado del gateway (sin autenticación)
+      security: []
+      responses:
+        '200':
+          description: El servicio está arriba
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    const: ok
+              example:
+                status: ok
+  /login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Ingresa con Google; registra al usuario si hace falta
+      description: |
+        Registra al usuario si no existe (id = `sub` del token) y actualiza `ultimoAcceso`.
+        Es idempotente: siempre responde 200 con el usuario. No lleva body.
+      parameters:
+        - $ref: '#/components/parameters/XUserId'
+      responses:
+        '200':
+          description: Usuario con `ultimoAcceso` actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: '109876543210987654321'
+                nombre: José Pérez
+                email: jose.perez@example.com
+                foto: https://lh3.googleusercontent.com/a/ACg8ocJ-ejemplo=s96-c
+                creadoEn: '2026-12-01T09:00:00.000Z'
+                ultimoAcceso: '2026-12-12T18:30:15.123Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+  /register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Registra al usuario de Google
+      description: |
+        Crea el usuario con los datos del token (id = `sub`, nombre, email y foto). No lleva body.
+        Si ya estaba registrado responde 409 `ALREADY_REGISTERED`; el front puede seguir con `/login`.
+      parameters:
+        - $ref: '#/components/parameters/XUserId'
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: '109876543210987654321'
+                nombre: José Pérez
+                email: jose.perez@example.com
+                foto: https://lh3.googleusercontent.com/a/ACg8ocJ-ejemplo=s96-c
+                creadoEn: '2026-12-12T18:30:15.123Z'
+                ultimoAcceso: '2026-12-12T18:30:15.123Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: El usuario ya estaba registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: { code: ALREADY_REGISTERED, message: El usuario ya está registrado }
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
   /tasks:
     get:
       tags: [tasks]
@@ -103,6 +195,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
     post:
       tags: [tasks]
       operationId: createTask
@@ -153,6 +247,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
   /tasks/{id}:
     parameters:
       - $ref: '#/components/parameters/XUserId'
@@ -209,6 +305,8 @@ paths:
           $ref: '#/components/responses/TaskDeleted'
         '500':
           $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
     delete:
       tags: [tasks]
       operationId: deleteTask
@@ -229,13 +327,17 @@ paths:
           $ref: '#/components/responses/TaskDeleted'
         '500':
           $ref: '#/components/responses/InternalError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
 components:
   securitySchemes:
     googleIdToken:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: ID token de Google Sign-In (audience = GOOGLE_CLIENT_ID). Lo valida el gateway en cada request.
+      description: |
+        ID token de Google Sign-In en `Authorization: Bearer <token>` (audience = GOOGLE_CLIENT_ID).
+        Lo valida el gateway en cada request; se aplica a todas las rutas salvo `/health`.
   parameters:
     XUserId:
       name: X-User-Id
@@ -248,6 +350,33 @@ components:
         type: string
       example: seed-user-1
   schemas:
+    User:
+      type: object
+      description: Usuario registrado; `id` es el `sub` de Google (AD-10).
+      required: [id, nombre, email, foto, creadoEn, ultimoAcceso]
+      properties:
+        id:
+          type: string
+          description: '`sub` del ID token de Google'
+          readOnly: true
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+        foto:
+          type: string
+          description: URL de la foto de perfil (puede ser vacía)
+        creadoEn:
+          type: string
+          format: date-time
+          description: ISO 8601 en UTC con milisegundos
+          readOnly: true
+        ultimoAcceso:
+          type: string
+          format: date-time
+          description: ISO 8601 en UTC con milisegundos; se actualiza en cada `/login`
+          readOnly: true
     Task:
       type: object
       description: Tarea tal como la expone la API (sin `userId` ni `eliminada`).
@@ -322,17 +451,35 @@ components:
                 - ALREADY_REGISTERED
                 - TASK_DELETED
                 - INTERNAL_ERROR
+                - BAD_GATEWAY
             message:
               type: string
   responses:
     Unauthorized:
-      description: Sin token válido (gateway) o sin `X-User-Id` (servicio Go)
+      description: |
+        Sin `Authorization: Bearer`, o con un ID token de Google inválido o vencido (gateway, sin llamar
+        al servicio Go). El servicio Go también responde 401 si le falta `X-User-Id`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            sinToken:
+              summary: Falta el token
+              value:
+                error: { code: UNAUTHORIZED, message: Falta el token de Google }
+            tokenInvalido:
+              summary: Token inválido o vencido
+              value:
+                error: { code: UNAUTHORIZED, message: El token de Google no es válido }
+    BadGateway:
+      description: El gateway no pudo comunicarse con el servicio Go
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
           example:
-            error: { code: UNAUTHORIZED, message: Falta la identidad del usuario }
+            error: { code: BAD_GATEWAY, message: El servicio de tareas no está disponible }
     Forbidden:
       description: La tarea es de otro usuario (eliminada o no)
       content:

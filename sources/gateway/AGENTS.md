@@ -9,6 +9,7 @@ API pública: valida el ID token de Google y hace proxy al backend en Go. Reglas
 
 - `npm start` y `npm run dev` cargan `.env` con `node --env-file-if-exists`; no agregar `dotenv`.
 - Tests con `node:test` (`npm test`, archivos `test/*.test.js`); no agregar Jest ni Vitest.
+- Cobertura con `npm run coverage` (meta ≥ 90% de líneas en `src/`, Google y Go simulados).
 
 ## Conventions that differ from defaults
 

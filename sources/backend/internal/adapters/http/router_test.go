@@ -35,8 +35,10 @@ func newTestRouter(t *testing.T) (*gin.Engine, *mocks.TaskRepository) {
 		domain.Task{ID: "other", Titulo: "ajena", UserID: "u2", CreadoEn: base},
 	)
 	repo := mocks.NewTaskRepository(seed...)
-	return NewRouter(app.NewTaskUseCases(repo)), repo
+	return NewRouter(app.NewTaskUseCases(repo), app.NewUserUseCases(mocks.NewUserRepository())), repo
 }
+
+var errBoomHTTP = errors.New("firestore caído: detalle interno")
 
 func do(r http.Handler, method, path, userID, body string) *httptest.ResponseRecorder {
 	var rd io.Reader

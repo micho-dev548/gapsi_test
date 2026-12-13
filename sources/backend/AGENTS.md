@@ -9,6 +9,7 @@ Servicio de tareas con arquitectura hexagonal; solo lo llama el gateway. Reglas 
 
 - Correr `go run ./cmd/api` desde `sources/backend`: `godotenv` lee el `.env` del directorio actual y desde otro lado arranca sin configuración.
 - En local apuntar al emulador con `FIRESTORE_EMULATOR_HOST=localhost:8085`; sin esa variable el SDK intenta conectarse a GCP.
+- Cobertura: `go test -coverprofile=coverage.out ./internal/... && go tool cover -func=coverage.out` (meta ≥ 90% por función en `adapters/http` y `app`).
 
 ## Conventions that differ from defaults
 

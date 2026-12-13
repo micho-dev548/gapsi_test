@@ -21,6 +21,8 @@ type TaskRepository struct {
 	tasks  map[string]domain.Task
 	nextID int
 	Err    error // si no es nil, todas las operaciones lo devuelven
+	// WriteErr hace fallar solo SetCompletada y MarkDeleted (la lectura previa funciona).
+	WriteErr error
 }
 
 var _ ports.TaskRepository = (*TaskRepository)(nil)
@@ -127,6 +129,9 @@ func (r *TaskRepository) update(id string, fn func(*domain.Task)) error {
 	defer r.mu.Unlock()
 	if r.Err != nil {
 		return r.Err
+	}
+	if r.WriteErr != nil {
+		return r.WriteErr
 	}
 	t, ok := r.tasks[id]
 	if !ok {

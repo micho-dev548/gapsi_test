@@ -7,8 +7,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// NewRouter arma las rutas del servicio. /health no exige identidad; /tasks sí (X-User-Id).
-func NewRouter(tasks TaskService) *gin.Engine {
+// NewRouter arma las rutas del servicio. /health no exige identidad; /login, /register y
+// /tasks sí (X-User-*). /tasks además da de alta al usuario si no existe (E01-REQ-09).
+func NewRouter(tasks TaskService, users UserService) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
 
@@ -16,8 +17,12 @@ func NewRouter(tasks TaskService) *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 
+	u := &userHandler{svc: users}
+	r.POST("/login", requireUser, u.login)
+	r.POST("/register", requireUser, u.register)
+
 	h := &taskHandler{svc: tasks}
-	g := r.Group("/tasks", requireUserID)
+	g := r.Group("/tasks", requireUser, u.ensure)
 	g.GET("", h.list)
 	g.POST("", h.create)
 	g.PATCH("/:id", h.toggle)
