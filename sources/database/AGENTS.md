@@ -13,6 +13,6 @@ Configuración de Firestore y su emulador local. Los scripts de estructura y dat
 ## Conventions that differ from defaults
 
 - `firestore.rules` bloquea todo acceso de clientes: solo el backend, con el SDK de servidor, lee y escribe. No abrir reglas para el front.
-- Cada consulta nueva necesita su índice compuesto en `firestore.indexes.json` (el listado usa `userId ASC, creadoEn DESC`).
+- Cada consulta nueva necesita su índice compuesto en `firestore.indexes.json` (el listado usa `userId ASC, eliminada ASC, creadoEn DESC`).
 
 <!-- /bmad:context -->

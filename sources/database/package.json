@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Configuración de Firestore y emulador local",
   "scripts": {
-    "emulator": "firebase emulators:start --only firestore --project demo-gapsi"
+    "emulator": "firebase emulators:start --only firestore --project demo-gapsi",
+    "seed": "npm --prefix ../../scripts-db run seed:emulator"
   },
   "type": "commonjs",
   "private": true,

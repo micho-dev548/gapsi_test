@@ -1,0 +1,17 @@
+{
+  "name": "scripts-db",
+  "version": "1.0.0",
+  "description": "Scripts de estructura y datos de prueba de Firestore (Task Manager)",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "seed": "node seed.js",
+    "seed:emulator": "FIRESTORE_EMULATOR_HOST=localhost:8085 GCP_PROJECT_ID=demo-gapsi node seed.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.6.0"
+  }
+}
