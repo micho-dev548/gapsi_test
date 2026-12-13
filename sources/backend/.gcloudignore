@@ -1,0 +1,6 @@
+# Lo que no se sube a Cloud Build con `gcloud run deploy --source`.
+.gcloudignore
+.env*
+!.env.example
+coverage.out
+*.md

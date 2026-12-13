@@ -17,6 +17,8 @@ info:
 
     `/login` y `/register` se documentan en la historia de acceso (E01).
 servers:
+  - url: https://gateway-641936169686.northamerica-south1.run.app
+    description: Gateway en Cloud Run (público; el servicio Go es privado y responde 403 directo)
   - url: http://localhost:8080
     description: Gateway local (público para el frontend)
   - url: http://localhost:8081

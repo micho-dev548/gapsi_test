@@ -11,6 +11,8 @@ after: ["3.1"]
 refined: true
 hitl: true
 risk: medium
+status: in-review
+assignee: Neo
 ---
 
 # Backend desplegado en Cloud Run con README y colección
@@ -40,3 +42,16 @@ Verify: la colección Postman pasa contra la URL desplegada.
 
 - parent — _bmad-output/initiative-task-manager/tickets/epic-despliegue/epic-despliegue.md, section Requirements
 - architecture — _bmad-output/initiative-task-manager/arch-spine-task-manager/arch-spine-task-manager.md (AD-5, Structural seed and operations)
+
+## Implementation notes (Neo, 2026-12-12)
+
+- **Región `northamerica-south1`** (no `us-central1` como decía la sección operativa del spine): Cloud Run está disponible ahí y es la misma región que Firestore `(default)`, así que Go → Firestore no cruza regiones.
+- **Build:** Dockerfiles multi-stage propios (`golang:1.27.1-alpine` → `distroless/static:nonroot`; `node:26-alpine` con `npm ci --omit=dev`, usuario `node`) para no depender de que el buildpack ya traiga Go 1.27.1 y Node 26. `.gcloudignore` y `.dockerignore` excluyen `.env*`, tests y `node_modules`.
+- **IAM (AD-5, E04-REQ-01):** service accounts propias en lugar de la default de Compute: `backend-sa` con `roles/datastore.user` (proyecto) y `gateway-sa` sin roles de proyecto, solo `roles/run.invoker` sobre el servicio `backend`. Backend `--no-allow-unauthenticated`, gateway `--allow-unauthenticated`; ambos `max-instances=2`.
+- **Config:** backend `GCP_PROJECT_ID`, `GIN_MODE=release`; gateway `TASKS_SERVICE_URL`, `SERVICE_AUTH=true`, `ALLOWED_ORIGINS=http://localhost:5173`, `GOOGLE_CLIENT_ID` vacío (todo token → 401 hasta cargarlo). Nada de secretos en el repo (INV-8).
+- **E04-REQ-03:** índice `tasks (userId ASC, eliminada ASC, creadoEn DESC, __name__ DESC)` en `READY` (desplegado por Tank).
+- **Verificado en Cloud Run:** backend directo → 403; gateway `/health` → 200; `/tasks` sin token y con token falso → 401; preflight CORS desde `localhost:5173` → 204. Backend con identity token del dueño: `/health` 200 y `GET /tasks?limit=2` 200 `{"items":[],"nextCursor":null}` (Go → Firestore con el índice). Logs sin errores de arranque ni de Firestore.
+- **Latencia (20 llamadas):** cliente → gateway `/health` p95 429 ms; cliente → backend `/tasks` p95 530 ms, dominado por la red de la máquina de prueba (Cloud Run registra p95 2 ms en el gateway y 73 ms en Go + Firestore).
+- **Colección Postman** `oas/postman/task-manager.postman_collection.json` (v2.1, variables `baseUrl` e `idToken`, Bearer a nivel colección): salud, UJ-1 (login, registro 201/409, dos tareas de apoyo, primera página `limit=1`, siguiente página con cursor), UJ-2 (crear, completar, desmarcar, eliminar, ya no se lista), UJ-3 (401 sin token y con token falso, 404, 410 `TASK_DELETED` al completar y al reeliminar, 400) y limpieza. 20 requests, 43 tests de status y forma. El JSON parsea.
+- OAS: se agrega el gateway desplegado a `servers`.
+- **Pendiente (HITL):** OAuth Client ID → `gcloud run services update gateway --region northamerica-south1 --update-env-vars GOOGLE_CLIENT_ID=<id>`; con un `idToken` real, correr la colección contra el gateway (E04-REQ-05) y medir p95 de `GET /tasks` autenticado (E04-REQ-06 / OKR-4); cronometrar el README (E04-REQ-04); agregar la URL de Firebase Hosting a `ALLOWED_ORIGINS`. El usuario `users/neo-smoke-test` quedó en Firestore por la prueba de humo (pedir a Tank que lo borre).
