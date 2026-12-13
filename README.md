@@ -94,6 +94,19 @@ npm install && npm run dev    # http://localhost:5173
 
 Los archivos `.env` no se versionan. El repo solo incluye los `.env.example`.
 
+## GraphQL
+
+El gateway expone `POST /graphql` con la misma autenticación que REST (`Authorization: Bearer <ID token de Google>`). El schema está en [`oas/schema.graphql`](oas/schema.graphql).
+- Queries: `tasks(limit, cursor)` y `me`.
+- Mutations: `createTask`, `setCompletada` y `deleteTask`.
+- Los errores del servicio Go llegan en `errors[].extensions` con la forma `{ code, status }`.
+
+```bash
+curl -X POST https://gateway-641936169686.northamerica-south1.run.app/graphql \
+  -H "Authorization: Bearer $ID_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"query":"{ tasks(limit: 5) { items { id titulo completada creadoEn } nextCursor } }"}'
+```
+
 ## Tests
 
 ```bash
