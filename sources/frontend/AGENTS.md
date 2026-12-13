@@ -9,6 +9,7 @@ UI del Task Manager con Tailwind v4 y Font Awesome, desarrollada con SDD (Spec K
 
 - El lint es `oxlint` (`npm run lint`); no agregar ESLint.
 - Verificar con `npm run lint && npm run build`; el build corre `tsc -b` y falla con errores de tipos.
+- Deploy a Firebase Hosting (variables de producción en `.env.production.local`, ignorado por git): `npm run build && npx -y firebase-tools deploy --only hosting --project gapsi-task-manager-2026`.
 
 ## Conventions that differ from defaults
 
