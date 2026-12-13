@@ -22,8 +22,30 @@ Frontend (5173) ──ID token──▶ Gateway (8080, público) ──X-User-*�
 
 ## URLs desplegadas
 
+- **App (Firebase Hosting):** https://gapsi-task-manager-2026.web.app
 - Gateway (API pública): https://gateway-641936169686.northamerica-south1.run.app
 - Servicio Go (privado; si se le llama directo responde 403): https://backend-641936169686.northamerica-south1.run.app
+
+## Cómo se construyó con IA
+
+- **Backend con BMad.** Usamos 3 agentes BMad, John (PRD), Winston (arquitectura) y Sofia (épicas e historias), y 2 agentes propios: Neo (gateway y Go) y Tank (Firestore). Todo lo producido está en `_bmad-output/initiative-task-manager/`: el [PRD](_bmad-output/initiative-task-manager/prd-task-manager/prd-task-manager.md), la [arquitectura](_bmad-output/initiative-task-manager/arch-spine-task-manager/arch-spine-task-manager.md) y las [historias](_bmad-output/initiative-task-manager/tickets/).
+- **Frontend con SDD (Spec Kit).** Trinity siguió el flujo specify → clarify → constitution → plan → tasks → implement. El resultado está en [`specs/001-task-manager-web/`](specs/001-task-manager-web/), y la constitución en `.specify/memory/constitution.md`.
+- **OpenAPI con VibeCoding.** Neo generó [`oas/openapi.yaml`](oas/openapi.yaml) conversando con la IA, historia por historia: primero el contrato y después el código. Lo hizo a partir de las decisiones del PRD y la arquitectura (forma del error, cursor, códigos 400/401/403/404/409/410).
+- **Agentes, prompts, skills y herramientas** en [`ia/`](ia/): [agentes](ia/agents/), [prompts](ia/prompts/), [skills](ia/skills/), [herramientas y MCP](ia/mcp/README.md).
+
+## Patrones de diseño
+
+En el código, cada patrón está marcado con un comentario `// PATTERN: <Nombre> — <motivo>`.
+
+| Capa | Patrón | Dónde |
+|---|---|---|
+| Frontend | Provider | `sources/frontend/src/context/AuthContext.tsx` |
+| Frontend | Custom Hook | `sources/frontend/src/hooks/useInfiniteTasks.ts` |
+| Frontend | Facade | `sources/frontend/src/services/taskService.ts` |
+| Gateway | Middleware (Chain of Responsibility) | `sources/gateway/src/app.js` |
+| Gateway | Proxy | `sources/gateway/src/proxy/tasksServiceClient.js` |
+| Servicio Go | Repository | `sources/backend/internal/ports/`, `internal/adapters/firestore/` |
+| Servicio Go | Factory | `sources/backend/internal/domain/task.go` (`NewTask`) |
 
 ## Arranque local (≤ 15 min)
 
@@ -118,3 +140,12 @@ cd sources/database && npx firebase deploy --only firestore:indexes,firestore:ru
 ```
 
 Verificación: llamado directo, el servicio Go responde 403; el `/health` del gateway responde 200 y `/tasks` sin token, 401.
+
+## Empaquetar la entrega
+
+`.claude/` contiene symlinks hacia `ia/`. Para no duplicar contenido, hay que conservarlos con `-y` en zip o usar `tar`:
+
+```bash
+git archive --format=tar.gz -o gapsi-task-manager.tar.gz HEAD   # solo archivos versionados
+# o bien: zip -r -y gapsi-task-manager.zip . -x "*/node_modules/*" "*/.env" "graphify-out/*"
+```
